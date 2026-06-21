@@ -1,0 +1,67 @@
+# ASKG — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# ── Core HTTP & Parsing ──────────────────────────────────────────────────────
+requests>=2.31.0
+feedparser>=6.0.11
+beautifulsoup4>=4.12.3
+lxml>=5.1.0
+html2text>=2024.2.26
+trafilatura>=1.8.1
+readability-lxml>=0.8.1
+
+# ── Web scraping (JS-heavy sites) ───────────────────────────────────────────
+playwright>=1.43.0
+
+# ── Search backends ──────────────────────────────────────────────────────────
+duckduckgo-search>=5.3.0
+
+# ── LLM Providers (standard HTTP — already using requests above) ─────────────
+# No extra deps needed for Groq, Gemini, OpenRouter, Together etc.
+# They all use OpenAI-compatible REST APIs
+
+# ── G4F (free LLM routing) ───────────────────────────────────────────────────
+g4f[all]>=0.3.7
+
+# ── Embeddings (local, free, no API cost) ────────────────────────────────────
+sentence-transformers>=3.0.1
+torch>=2.2.0                   # Required by sentence-transformers
+# Note: On GitHub Actions, torch CPU-only is enough and much smaller:
+# pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# ── Graph Database ────────────────────────────────────────────────────────────
+neo4j>=5.20.0
+
+# ── Vector Database ───────────────────────────────────────────────────────────
+qdrant-client>=1.9.1
+
+# ── Cloud Storage ────────────────────────────────────────────────────────────
+boto3>=1.34.0                  # For Cloudflare R2 (S3-compatible)
+
+# ── YouTube transcript extraction ────────────────────────────────────────────
+yt-dlp>=2024.5.1
+youtube-transcript-api>=0.6.2
+
+# ── NLP utilities ────────────────────────────────────────────────────────────
+langdetect>=1.0.9             # Language detection (filter non-English)
+
+# ── Config & Utilities ───────────────────────────────────────────────────────
+pyyaml>=6.0.1
+python-dotenv>=1.0.1          # Load .env for local dev
+rich>=13.7.0                  # Pretty terminal output (used by G4F router)
+
+# ── Async support ────────────────────────────────────────────────────────────
+aiohttp>=3.9.5
+asyncio>=3.4.3
+
+# ── Data validation ──────────────────────────────────────────────────────────
+pydantic>=2.7.0
+
+# ── Jupyter (for Kaggle Ollama notebook) ─────────────────────────────────────
+nbformat>=5.10.4
+nbconvert>=7.16.3
+
+# ── Dev / Testing ────────────────────────────────────────────────────────────
+pytest>=8.2.0
+pytest-asyncio>=0.23.6
+responses>=0.25.0             # Mock HTTP for tests

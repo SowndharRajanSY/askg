@@ -1,0 +1,78 @@
+# ── Secrets ────────────────────────────────────────────────
+.env
+.env.local
+*.pem
+*.key
+kernel-metadata-local.json
+
+# ── Python ─────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ── Virtual environments ─────────────────────────────────────
+venv/
+env/
+ENV/
+.venv
+
+# ── Testing ───────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── IDE ───────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── G4F cache files (regenerated each run) ───────────────────
+src/llm/.model_cache.json
+src/llm/.failure_cache.json
+
+# ── Playwright ────────────────────────────────────────────────
+node_modules/
+
+# ── Local scratch / debug output ──────────────────────────────
+/tmp/kaggle_out/
+*.log
+data/state/kaggle_ollama_state.json
+
+# ── Large local data dumps (should go to blob storage, not git) ─
+data/raw/
+data/exports/
+*.db
+*.sqlite3
+
+# ── Jupyter checkpoints ────────────────────────────────────────
+.ipynb_checkpoints/
+
+# Keep these small state files tracked (intentional):
+!data/state/seen_hashes.json
+!data/state/run_log.json
+!data/state/source_health.json
+!data/state/pending_queue.json

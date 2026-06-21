@@ -1,0 +1,166 @@
+name: ASKG Daily Collection
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC
+    - cron: "0 6 * * *"
+  # Allow manual trigger with mode selection
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Pipeline mode"
+        required: false
+        default: "daily"
+        type: choice
+        options:
+          - daily
+          - weekly
+          - retry
+      max_items:
+        description: "Max items to process"
+        required: false
+        default: "200"
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  collect-and-process:
+    name: Run ASKG Pipeline (${{ github.event.inputs.mode || 'daily' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 300   # 5 hour max (daily pipeline can be slow)
+
+    steps:
+      # ── Checkout ──────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      # ── Python setup ───────────────────────────────────────────────────────
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+
+      # ── Playwright (for JS-rendered pages) ─────────────────────────────────
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      # ── Restore state cache (dedup hashes from previous runs) ─────────────
+      - name: Restore pipeline state cache
+        uses: actions/cache@v4
+        with:
+          path: data/state/
+          key: askg-state-${{ github.run_id }}
+          restore-keys: |
+            askg-state-
+
+      # ── Install dependencies ───────────────────────────────────────────────
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright browsers (if needed)
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: |
+          python -m playwright install chromium --with-deps || true
+
+      # ── Run pipeline ───────────────────────────────────────────────────────
+      - name: Run ASKG Pipeline
+        env:
+          # ── Storage credentials ──
+          NEO4J_URI:               ${{ secrets.NEO4J_URI }}
+          NEO4J_USERNAME:          ${{ secrets.NEO4J_USERNAME }}
+          NEO4J_PASSWORD:          ${{ secrets.NEO4J_PASSWORD }}
+          QDRANT_URL:              ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY:          ${{ secrets.QDRANT_API_KEY }}
+          SUPABASE_URL:            ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY:    ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CF_ACCOUNT_ID:           ${{ secrets.CF_ACCOUNT_ID }}
+          CF_R2_ACCESS_KEY_ID:     ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+          CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+          B2_APPLICATION_KEY_ID:   ${{ secrets.B2_APPLICATION_KEY_ID }}
+          B2_APPLICATION_KEY:      ${{ secrets.B2_APPLICATION_KEY }}
+
+          # ── LLM API keys (1-5 per provider) ──
+          GROQ_API_KEY_1:          ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2:          ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3:          ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4:          ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5:          ${{ secrets.GROQ_API_KEY_5 }}
+          GEMINI_API_KEY_1:        ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2:        ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3:        ${{ secrets.GEMINI_API_KEY_3 }}
+          OPENROUTER_API_KEY_1:    ${{ secrets.OPENROUTER_API_KEY_1 }}
+          OPENROUTER_API_KEY_2:    ${{ secrets.OPENROUTER_API_KEY_2 }}
+          OPENROUTER_API_KEY_3:    ${{ secrets.OPENROUTER_API_KEY_3 }}
+          OPENROUTER_API_KEY_4:    ${{ secrets.OPENROUTER_API_KEY_4 }}
+          TOGETHER_API_KEY_1:      ${{ secrets.TOGETHER_API_KEY_1 }}
+          TOGETHER_API_KEY_2:      ${{ secrets.TOGETHER_API_KEY_2 }}
+          COHERE_API_KEY_1:        ${{ secrets.COHERE_API_KEY_1 }}
+          MISTRAL_API_KEY_1:       ${{ secrets.MISTRAL_API_KEY_1 }}
+          MISTRAL_API_KEY_2:       ${{ secrets.MISTRAL_API_KEY_2 }}
+          HF_API_KEY_1:            ${{ secrets.HF_API_KEY_1 }}
+          HF_API_KEY_2:            ${{ secrets.HF_API_KEY_2 }}
+          ANTHROPIC_API_KEY_1:     ${{ secrets.ANTHROPIC_API_KEY_1 }}
+          OPENAI_API_KEY_1:        ${{ secrets.OPENAI_API_KEY_1 }}
+
+          # ── Source API keys (optional — improve rate limits) ──
+          GITHUB_TOKEN:            ${{ secrets.GITHUB_TOKEN }}
+          NVD_API_KEY:             ${{ secrets.NVD_API_KEY }}
+          BRAVE_SEARCH_API_KEY:    ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
+          REDDIT_CLIENT_ID:        ${{ secrets.REDDIT_CLIENT_ID }}
+          REDDIT_CLIENT_SECRET:    ${{ secrets.REDDIT_CLIENT_SECRET }}
+
+          # ── Kaggle (for Ollama fallback notebook) ──
+          KAGGLE_USERNAME_1:       ${{ secrets.KAGGLE_USERNAME_1 }}
+          KAGGLE_KEY_1:            ${{ secrets.KAGGLE_KEY_1 }}
+          KAGGLE_USERNAME_2:       ${{ secrets.KAGGLE_USERNAME_2 }}
+          KAGGLE_KEY_2:            ${{ secrets.KAGGLE_KEY_2 }}
+          KAGGLE_USERNAME_3:       ${{ secrets.KAGGLE_USERNAME_3 }}
+          KAGGLE_KEY_3:            ${{ secrets.KAGGLE_KEY_3 }}
+
+        run: |
+          MODE="${{ github.event.inputs.mode || 'daily' }}"
+          MAX_ITEMS="${{ github.event.inputs.max_items || '200' }}"
+          echo "Running pipeline: mode=$MODE max_items=$MAX_ITEMS"
+          python -m src.pipeline --mode "$MODE" --max-items "$MAX_ITEMS"
+
+      # ── Commit updated state files back to repo ────────────────────────────
+      - name: Commit pipeline state + STATUS.md
+        if: always()
+        run: |
+          git config user.name  "ASKG Pipeline Bot"
+          git config user.email "askg-bot@noreply.github.com"
+          git add data/state/ STATUS.md || true
+          git diff --cached --quiet || git commit -m "chore: pipeline run $(date -u '+%Y-%m-%d %H:%M UTC') [skip ci]"
+          git push || echo "Push failed (concurrent run?) — continuing"
+
+      # ── Upload artifacts on failure for debugging ──────────────────────────
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-logs-${{ github.run_id }}
+          path: |
+            data/state/
+            STATUS.md
+          retention-days: 7
+
+      # ── Summary ───────────────────────────────────────────────────────────
+      - name: Pipeline Summary
+        if: always()
+        run: |
+          echo "## ASKG Pipeline Complete" >> $GITHUB_STEP_SUMMARY
+          if [ -f STATUS.md ]; then
+            cat STATUS.md >> $GITHUB_STEP_SUMMARY
+          fi

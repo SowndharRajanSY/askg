@@ -1,0 +1,126 @@
+# ============================================================
+# ASKG — Storage Configuration
+# Multi-tier storage strategy using only free tiers.
+# ============================================================
+
+storage:
+
+  # ---------- GRAPH DATABASE ---------------------------------
+  # Primary: Neo4j AuraDB Free (50k nodes, 175k relationships)
+  # Fallback: Supabase Postgres with graph-like tables
+  graph:
+    primary: neo4j_aura
+    fallback: supabase_pg
+
+    neo4j_aura:
+      uri_env: NEO4J_URI            # neo4j+s://xxxxx.databases.neo4j.io
+      username_env: NEO4J_USERNAME  # usually 'neo4j'
+      password_env: NEO4J_PASSWORD
+      database: neo4j
+      max_connection_pool: 5
+      # Free limits: 50k nodes, 175k relationships, 200MB storage
+      node_limit_warning: 45000     # warn before hitting limit
+
+    supabase_pg:
+      url_env: SUPABASE_URL
+      service_key_env: SUPABASE_SERVICE_KEY
+      # Used as fallback when Neo4j free tier is full
+
+  # ---------- VECTOR DATABASE --------------------------------
+  # Primary: Qdrant Cloud Free (1 collection, 1GB)
+  # Fallback: Chroma in-memory (ephemeral, no persistence) or Supabase pgvector
+  vector:
+    primary: qdrant_cloud
+    fallback: supabase_pgvector
+
+    qdrant_cloud:
+      url_env: QDRANT_URL           # https://xxxx.qdrant.io
+      api_key_env: QDRANT_API_KEY
+      collection_name: askg_knowledge
+      vector_size: 384              # all-MiniLM-L6-v2 output size
+      # Free: 1GB storage, 1 collection
+
+    supabase_pgvector:
+      # Uses Supabase's pgvector extension
+      url_env: SUPABASE_URL
+      service_key_env: SUPABASE_SERVICE_KEY
+      table_name: knowledge_embeddings
+
+  # ---------- BLOB / RAW STORAGE ----------------------------
+  # Primary: Cloudflare R2 (10GB free, no egress fees)
+  # Fallback 1: Backblaze B2 (10GB free)
+  # Fallback 2: Supabase Storage (1GB)
+  # Fallback 3: GitHub Releases (100MB per release asset, many releases possible)
+  blob:
+    primary: cloudflare_r2
+    fallbacks:
+      - backblaze_b2
+      - supabase_storage
+      - github_releases
+
+    cloudflare_r2:
+      account_id_env: CF_ACCOUNT_ID
+      access_key_id_env: CF_R2_ACCESS_KEY_ID
+      secret_access_key_env: CF_R2_SECRET_ACCESS_KEY
+      bucket_name: askg-knowledge-base
+      endpoint_url: https://{account_id}.r2.cloudflarestorage.com
+      # Free: 10GB storage, 10M Class-A ops/month, 1M Class-B ops/month
+
+    backblaze_b2:
+      application_key_id_env: B2_APPLICATION_KEY_ID
+      application_key_env: B2_APPLICATION_KEY
+      bucket_name: askg-knowledge
+      # Free: 10GB storage, 1GB/day download
+
+    supabase_storage:
+      url_env: SUPABASE_URL
+      service_key_env: SUPABASE_SERVICE_KEY
+      bucket_name: raw-content
+      # Free: 1GB storage
+
+    github_releases:
+      # Uses GitHub Releases API to upload large files as release assets
+      # Each release can hold assets up to 2GB total
+      token_env: GITHUB_TOKEN
+      repo_env: GITHUB_REPOSITORY   # auto-set in GitHub Actions
+      # Strategy: one release per week, overwrite assets
+
+  # ---------- METADATA / STATE DB ---------------------------
+  # Primary: Supabase Postgres (500MB free)
+  # Used for: run logs, dedup hashes, article metadata, job state
+  metadata:
+    primary: supabase
+    fallback: github_json  # small JSON files committed back to repo
+
+    supabase:
+      url_env: SUPABASE_URL
+      service_key_env: SUPABASE_SERVICE_KEY
+      # Tables auto-created on first run (see src/storage/schema.sql)
+
+    github_json:
+      # Lightweight fallback — stores state as JSON files committed to data/state/
+      max_file_size_kb: 500   # keep files small
+      files:
+        seen_hashes: data/state/seen_hashes.json
+        run_log: data/state/run_log.json
+        source_health: data/state/source_health.json
+        pending_queue: data/state/pending_queue.json
+
+  # ---------- CACHE (ephemeral, in-runner) ------------------
+  cache:
+    # GitHub Actions cache for intermediate data within a pipeline run
+    enabled: true
+    ttl_hours: 24
+    max_size_mb: 500
+
+# ---------- STORAGE ROUTING RULES ---------------------------
+routing:
+  # What goes where
+  raw_html: blob              # original scraped HTML
+  clean_text: blob            # extracted text
+  video_transcripts: blob     # YouTube transcripts
+  summaries: metadata         # article summaries (in Supabase)
+  entities: graph             # extracted entities/relations
+  embeddings: vector          # semantic embeddings
+  dedup_hashes: metadata      # seen article hashes
+  run_state: metadata         # cron job state

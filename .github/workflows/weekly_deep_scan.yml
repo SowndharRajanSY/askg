@@ -1,0 +1,85 @@
+name: ASKG Weekly Deep Scan
+
+on:
+  schedule:
+    # Every Sunday at 02:00 UTC
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+jobs:
+  weekly-deep-scan:
+    name: Weekly Deep Scan + Verification Pass
+    runs-on: ubuntu-latest
+    timeout-minutes: 360   # 6 hours for deep scan
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Restore state cache
+        uses: actions/cache@v4
+        with:
+          path: data/state/
+          key: askg-state-weekly-${{ github.run_id }}
+          restore-keys: |
+            askg-state-
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m playwright install chromium --with-deps || true
+
+      - name: Run weekly deep pipeline
+        env:
+          NEO4J_URI:               ${{ secrets.NEO4J_URI }}
+          NEO4J_USERNAME:          ${{ secrets.NEO4J_USERNAME }}
+          NEO4J_PASSWORD:          ${{ secrets.NEO4J_PASSWORD }}
+          QDRANT_URL:              ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY:          ${{ secrets.QDRANT_API_KEY }}
+          SUPABASE_URL:            ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY:    ${{ secrets.SUPABASE_SERVICE_KEY }}
+          CF_ACCOUNT_ID:           ${{ secrets.CF_ACCOUNT_ID }}
+          CF_R2_ACCESS_KEY_ID:     ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+          CF_R2_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+          GROQ_API_KEY_1:          ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2:          ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3:          ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4:          ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_API_KEY_5:          ${{ secrets.GROQ_API_KEY_5 }}
+          GEMINI_API_KEY_1:        ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2:        ${{ secrets.GEMINI_API_KEY_2 }}
+          OPENROUTER_API_KEY_1:    ${{ secrets.OPENROUTER_API_KEY_1 }}
+          OPENROUTER_API_KEY_2:    ${{ secrets.OPENROUTER_API_KEY_2 }}
+          TOGETHER_API_KEY_1:      ${{ secrets.TOGETHER_API_KEY_1 }}
+          HF_API_KEY_1:            ${{ secrets.HF_API_KEY_1 }}
+          BRAVE_SEARCH_API_KEY:    ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          GITHUB_TOKEN:            ${{ secrets.GITHUB_TOKEN }}
+          YOUTUBE_API_KEY:         ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          python -m src.pipeline --mode weekly --max-items 500
+
+      - name: Commit state
+        if: always()
+        run: |
+          git config user.name  "ASKG Pipeline Bot"
+          git config user.email "askg-bot@noreply.github.com"
+          git add data/state/ STATUS.md || true
+          git diff --cached --quiet || git commit -m "chore: weekly deep scan $(date -u '+%Y-%m-%d') [skip ci]"
+          git push || true
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-scan-logs-${{ github.run_id }}
+          path: data/state/
+          retention-days: 14

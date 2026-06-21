@@ -1,0 +1,336 @@
+# ============================================================
+# ASKG — Source Configuration
+# All keys/credentials are read from environment variables.
+# Never hardcode secrets here. Set them in GitHub Actions Secrets.
+# ============================================================
+
+# ---------- RSS / ATOM FEEDS --------------------------------
+rss_feeds:
+  # Security Research Blogs
+  - name: PortSwigger Research
+    url: https://portswigger.net/research/rss
+    category: web
+    tags: [web, research, burpsuite]
+
+  - name: Google Project Zero
+    url: https://feeds.feedburner.com/project-zero-blog
+    category: research
+    tags: [0day, exploit, research]
+
+  - name: Trail of Bits
+    url: https://blog.trailofbits.com/feed/
+    category: research
+    tags: [research, audit, tools]
+
+  - name: NCC Group Research
+    url: https://research.nccgroup.com/feed/
+    category: research
+    tags: [research, penetration-testing]
+
+  - name: HackerOne Blog
+    url: https://www.hackerone.com/blog.rss
+    category: bugbounty
+    tags: [bug-bounty, platform]
+
+  - name: Detectify Labs
+    url: https://labs.detectify.com/feed/
+    category: web
+    tags: [web, scanner, research]
+
+  - name: Doyensec Blog
+    url: https://blog.doyensec.com/atom.xml
+    category: research
+    tags: [web, mobile, audit]
+
+  - name: GitHub Security Lab
+    url: https://securitylab.github.com/research/rss.xml
+    category: research
+    tags: [codeql, vulnerabilities, github]
+
+  - name: SANS Internet Stormcast
+    url: https://isc.sans.edu/rssfeed_full.xml
+    category: threat-intel
+    tags: [threat-intel, daily, ioc]
+
+  - name: Krebs on Security
+    url: https://krebsonsecurity.com/feed/
+    category: news
+    tags: [news, cybercrime, threat-intel]
+
+  - name: The Hacker News
+    url: https://feeds.feedburner.com/TheHackersNews
+    category: news
+    tags: [news, vulnerabilities, tools]
+
+  - name: Bleeping Computer
+    url: https://www.bleepingcomputer.com/feed/
+    category: news
+    tags: [news, malware, ransomware]
+
+  - name: Secureworks CTU
+    url: https://www.secureworks.com/rss?feed=research
+    category: threat-intel
+    tags: [threat-intel, apt, malware]
+
+  - name: Rapid7 Blog
+    url: https://blog.rapid7.com/feed.xml
+    category: research
+    tags: [vulnerabilities, research, metasploit]
+
+  - name: Synack Blog
+    url: https://www.synack.com/blog/rss.xml
+    category: bugbounty
+    tags: [bug-bounty, research]
+
+  - name: Assetnote Research
+    url: https://blog.assetnote.io/feed.xml
+    category: web
+    tags: [web, attack-surface, recon]
+
+  - name: Pentester Land
+    url: https://pentester.land/feed.xml
+    category: bugbounty
+    tags: [bug-bounty, writeups, weekly]
+
+  - name: InfoSec Writeups (Medium)
+    url: https://infosecwriteups.com/feed
+    category: bugbounty
+    tags: [writeups, bug-bounty, community]
+
+  - name: OWASP Blog
+    url: https://owasp.org/feed.xml
+    category: web
+    tags: [owasp, standards, web]
+
+  - name: Exploit-DB Papers
+    url: https://www.exploit-db.com/rss.xml
+    category: exploit
+    tags: [exploit, poc, cve]
+
+  - name: Daniel Miessler Blog
+    url: https://danielmiessler.com/feed/
+    category: research
+    tags: [research, philosophy, red-team]
+
+  - name: Orange Tsai Blog
+    url: https://blog.orange.tw/feeds/posts/default
+    category: web
+    tags: [web, server-side, research]
+
+  - name: Hacking Articles
+    url: https://www.hackingarticles.in/feed/
+    category: tutorials
+    tags: [tutorials, ctf, techniques]
+
+  - name: HackTricks Blog
+    url: https://book.hacktricks.xyz/feed
+    category: reference
+    tags: [reference, techniques, pentest]
+
+# ---------- GITHUB SOURCES ----------------------------------
+github:
+  # Trending security repos (fetched via GitHub API)
+  topics:
+    - security
+    - penetration-testing
+    - bug-bounty
+    - web-security
+    - exploit
+    - red-team
+    - osint
+    - malware-analysis
+    - vulnerability-scanner
+    - ctf
+
+  # Watched orgs for new releases/advisories
+  watched_orgs:
+    - OWASP
+    - projectdiscovery
+    - swisskyrepo
+    - Tib3rius
+    - tomnomnom
+    - ffuf
+    - nuclei-templates
+    - gitleaks
+    - trufflesecurity
+
+  # Advisory DB
+  advisories: true
+
+  # Credentials (optional — increases rate limit from 60 to 5000/hr)
+  auth:
+    token_env: GITHUB_TOKEN  # Set in GitHub Actions by default
+
+# ---------- HACKERONE HACKTIVITY ----------------------------
+hackerone:
+  enabled: true
+  public_hacktivity: true
+  # HackerOne does not require auth for public hacktivity GraphQL
+  graphql_url: https://hackerone.com/graphql
+  fetch_limit: 50  # per run
+  min_severity: low  # low/medium/high/critical
+
+# ---------- NVD / CVE FEED ---------------------------------
+nvd:
+  enabled: true
+  api_url: https://services.nvd.nist.gov/rest/json/cves/2.0
+  api_key_env: NVD_API_KEY  # Optional, increases rate limit
+  # Without key: 5 req/30s. With key: 50 req/30s
+  days_back: 3  # fetch CVEs from last N days per run
+
+# ---------- YOUTUBE / VIDEO TRANSCRIPTS --------------------
+youtube:
+  enabled: true
+  # No API key needed for yt-dlp transcript extraction
+  # API key needed for search (optional, can use channel RSS instead)
+  api_key_env: YOUTUBE_API_KEY
+
+  channels:
+    - name: DEF CON
+      channel_id: UC6Om9kAkl32dWd1BRa1E9kQ
+      tags: [defcon, conference, talks]
+
+    - name: Black Hat
+      channel_id: UCJ6q9Ie29ajGqKApbLqfBaA
+      tags: [blackhat, conference, talks]
+
+    - name: OWASP Global
+      channel_id: UCe8j61ABYDuPTdtjItD2veA
+      tags: [owasp, web, training]
+
+    - name: IppSec
+      channel_id: UCa6eh7gCkpPo5XXUDfCLpGw
+      tags: [htb, ctf, walkthroughs]
+
+    - name: John Hammond
+      channel_id: UCVeW9qkBjo3zosnqUbG7CFw
+      tags: [ctf, malware, tutorials]
+
+    - name: LiveOverflow
+      channel_id: UClcE-kVhqyiHCcjYwcpfj9w
+      tags: [research, browser, ctf]
+
+    - name: STök (bug bounty)
+      channel_id: UCQN2DsjnYH60-lp0hKpr1BQ
+      tags: [bug-bounty, methodology, tips]
+
+  # Use channel RSS feeds (no API key) — supplementary channel list
+  channel_rss_template: https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}
+
+  # Max video age to transcribe (in days)
+  max_age_days: 30
+  # Only transcribe videos under N minutes (longer = expensive compute)
+  max_duration_minutes: 90
+
+# ---------- REDDIT -----------------------------------------
+reddit:
+  enabled: true
+  # Uses Reddit public JSON API (no auth needed for public subs)
+  # Optional: OAuth for higher limits
+  client_id_env: REDDIT_CLIENT_ID
+  client_secret_env: REDDIT_CLIENT_SECRET
+
+  subreddits:
+    - name: netsec
+      category: research
+      flair_filter: null  # null = all flairs
+    - name: bugbounty
+      category: bugbounty
+    - name: AskNetsec
+      category: community
+    - name: hacking
+      category: tutorials
+    - name: ReverseEngineering
+      category: malware
+    - name: cybersecurity
+      category: news
+    - name: pentest
+      category: pentest
+    - name: netsecstudents
+      category: learning
+
+  fetch_limit: 25   # hot posts per subreddit per run
+  min_score: 10     # minimum upvote score to process
+
+# ---------- TWITTER / X (via Nitter) -----------------------
+twitter:
+  enabled: true
+  # Uses public Nitter instances (no API key needed)
+  # Multiple instances for redundancy
+  nitter_instances:
+    - https://nitter.net
+    - https://nitter.privacydev.net
+    - https://nitter.poast.org
+    - https://nitter.woodland.cafe
+
+  # Accounts to follow for security intel
+  accounts:
+    - _PentesterLab_
+    - hacks4pancakes
+    - thegrugq
+    - SwiftOnSecurity
+    - taviso
+    - lcamtuf
+    - NightWatchman
+    - MalwareHunterTeam
+    - vxunderground
+    - GovCERTch
+    - SecurityWeek
+    - CISA_Cyber
+    - hackerfantastic
+
+  # Hashtags to track
+  hashtags:
+    - bugbounty
+    - infosec
+    - vulnerability
+    - cybersecurity
+    - redteam
+    - pentest
+
+# ---------- PASTEBIN / CODE REPOS --------------------------
+pastebin:
+  enabled: false  # Often contains malicious content — disable by default
+
+# ---------- TELEGRAM CHANNELS (via RSS bridges) ------------
+telegram:
+  enabled: true
+  # Uses rsshub to convert Telegram channels to RSS (self-hosted or public)
+  rsshub_base: https://rsshub.app
+  channels:
+    - id: securityWriteups
+      name: Security Writeups
+    - id: cybersecurity_stuff
+      name: Cybersecurity Stuff
+    - id: bugbounty_writeups
+      name: Bug Bounty Writeups
+
+# ---------- GOOGLE DORKS / CUSTOM SEARCH ------------------
+search_engines:
+  duckduckgo:
+    enabled: true
+    # No API key needed — uses duckduckgo-search Python library
+    rate_limit_delay: 2.5  # seconds between queries
+
+  brave_search:
+    enabled: true
+    api_key_env: BRAVE_SEARCH_API_KEY  # Free tier: 2000/month
+    api_url: https://api.search.brave.com/res/v1/web/search
+
+  serpapi:
+    enabled: false  # 100 free searches/month — use sparingly
+    api_key_env: SERPAPI_KEY
+
+# ---------- ARXIV (Security Papers) -----------------------
+arxiv:
+  enabled: true
+  # No auth needed
+  categories:
+    - cs.CR   # Cryptography and Security
+    - cs.NI   # Networking and Internet Architecture
+  max_results: 30
+  days_back: 7
+
+# ---------- WAYBACK MACHINE (historical data) -------------
+wayback:
+  enabled: false  # Enable only for targeted deep research

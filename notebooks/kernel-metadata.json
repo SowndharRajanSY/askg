@@ -1,0 +1,13 @@
+{
+  "id": "YOUR_KAGGLE_USERNAME/askg-ollama-cloudflare-server",
+  "title": "ASKG Ollama Cloudflare Server",
+  "code_file": "ollama_cloudflare_server.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

@@ -1,0 +1,246 @@
+# ============================================================
+# ASKG — LLM Provider Configuration
+# Supports multiple providers with automatic failover.
+# All API keys are read from environment variables.
+# Priority: providers tried top-to-bottom; next used on failure/rate-limit.
+# ============================================================
+
+# ---------- GLOBAL LLM SETTINGS ----------------------------
+llm:
+  # Max tokens for summary/extraction responses
+  max_tokens: 2048
+  # Temperature for extraction tasks (low = deterministic)
+  extraction_temperature: 0.1
+  # Temperature for summarization (slightly more creative)
+  summarization_temperature: 0.3
+  # Max retries per provider before switching
+  max_retries: 3
+  # Delay between retries (seconds)
+  retry_delay: 2.0
+  # Request timeout (seconds)
+  timeout: 60
+  # If all providers fail, write item to pending queue for retry
+  fallback_to_queue: true
+
+# ---------- PROVIDER PRIORITY LIST -------------------------
+# Tried in order. On rate-limit/error, next provider is used.
+# You can add multiple API keys per provider (key_env as a list).
+providers:
+
+  # ---- GROQ (Llama, Mixtral — very fast, generous free tier) ----
+  - name: groq
+    enabled: true
+    api_base: https://api.groq.com/openai/v1
+    # Provide multiple keys — they rotate round-robin then failover
+    key_envs:
+      - GROQ_API_KEY_1
+      - GROQ_API_KEY_2
+      - GROQ_API_KEY_3
+      - GROQ_API_KEY_4
+      - GROQ_API_KEY_5
+    models:
+      fast: llama-3.1-8b-instant          # for quick classification
+      quality: llama-3.3-70b-versatile    # for extraction/verification
+      fallback: mixtral-8x7b-32768        # fallback within groq
+    rate_limit:
+      requests_per_minute: 30
+      tokens_per_minute: 131072
+    supports_json_mode: true
+
+  # ---- GOOGLE GEMINI (generous free tier) ----
+  - name: gemini
+    enabled: true
+    api_base: https://generativelanguage.googleapis.com/v1beta
+    key_envs:
+      - GEMINI_API_KEY_1
+      - GEMINI_API_KEY_2
+      - GEMINI_API_KEY_3
+    models:
+      fast: gemini-1.5-flash-8b
+      quality: gemini-1.5-flash
+      fallback: gemini-1.0-pro
+    rate_limit:
+      requests_per_minute: 15         # Free tier
+      tokens_per_minute: 1000000
+    supports_json_mode: true
+
+  # ---- OPENROUTER (aggregates many free models) ----
+  - name: openrouter
+    enabled: true
+    api_base: https://openrouter.ai/api/v1
+    key_envs:
+      - OPENROUTER_API_KEY_1
+      - OPENROUTER_API_KEY_2
+      - OPENROUTER_API_KEY_3
+      - OPENROUTER_API_KEY_4
+    models:
+      fast: meta-llama/llama-3.1-8b-instruct:free
+      quality: meta-llama/llama-3.3-70b-instruct:free
+      fallback: mistralai/mistral-7b-instruct:free
+    # Free models on OpenRouter — add :free suffix
+    free_models:
+      - meta-llama/llama-3.1-8b-instruct:free
+      - meta-llama/llama-3.3-70b-instruct:free
+      - mistralai/mistral-7b-instruct:free
+      - google/gemma-2-9b-it:free
+      - microsoft/phi-3-mini-128k-instruct:free
+      - qwen/qwen-2-7b-instruct:free
+      - huggingfaceh4/zephyr-7b-beta:free
+    rate_limit:
+      requests_per_minute: 20
+    supports_json_mode: true
+    extra_headers:
+      HTTP-Referer: https://github.com/your-username/askg
+      X-Title: ASKG Security Knowledge Graph
+
+  # ---- ANTHROPIC CLAUDE (add keys if available) ----
+  - name: anthropic
+    enabled: false  # Set to true when keys are available
+    api_base: https://api.anthropic.com/v1
+    key_envs:
+      - ANTHROPIC_API_KEY_1
+      - ANTHROPIC_API_KEY_2
+    models:
+      fast: claude-haiku-4-5-20251001
+      quality: claude-sonnet-4-6
+      fallback: claude-haiku-4-5-20251001
+    rate_limit:
+      requests_per_minute: 50
+    supports_json_mode: true
+
+  # ---- OPENAI (add keys if available) ----
+  - name: openai
+    enabled: false  # Set to true when keys are available
+    api_base: https://api.openai.com/v1
+    key_envs:
+      - OPENAI_API_KEY_1
+      - OPENAI_API_KEY_2
+    models:
+      fast: gpt-4o-mini
+      quality: gpt-4o
+      fallback: gpt-4o-mini
+    rate_limit:
+      requests_per_minute: 60
+    supports_json_mode: true
+
+  # ---- TOGETHER AI (free credits on signup) ----
+  - name: together
+    enabled: true
+    api_base: https://api.together.xyz/v1
+    key_envs:
+      - TOGETHER_API_KEY_1
+      - TOGETHER_API_KEY_2
+    models:
+      fast: meta-llama/Llama-3.2-3B-Instruct-Turbo
+      quality: meta-llama/Llama-3.3-70B-Instruct-Turbo
+      fallback: mistralai/Mixtral-8x7B-Instruct-v0.1
+    rate_limit:
+      requests_per_minute: 60
+    supports_json_mode: true
+
+  # ---- COHERE (free tier: 1000 calls/month) ----
+  - name: cohere
+    enabled: true
+    api_base: https://api.cohere.ai/v1
+    key_envs:
+      - COHERE_API_KEY_1
+    models:
+      fast: command-light
+      quality: command-r
+      fallback: command
+    rate_limit:
+      requests_per_minute: 20
+    supports_json_mode: false
+
+  # ---- MISTRAL AI (limited free tier) ----
+  - name: mistral
+    enabled: true
+    api_base: https://api.mistral.ai/v1
+    key_envs:
+      - MISTRAL_API_KEY_1
+      - MISTRAL_API_KEY_2
+    models:
+      fast: mistral-small-latest
+      quality: mistral-medium-latest
+      fallback: open-mistral-7b
+    rate_limit:
+      requests_per_minute: 5
+    supports_json_mode: true
+
+  # ---- HUGGINGFACE INFERENCE API (free, slower) ----
+  - name: huggingface
+    enabled: true
+    api_base: https://api-inference.huggingface.co/models
+    key_envs:
+      - HF_API_KEY_1
+      - HF_API_KEY_2
+    models:
+      fast: mistralai/Mistral-7B-Instruct-v0.3
+      quality: meta-llama/Meta-Llama-3.1-8B-Instruct
+      fallback: google/flan-t5-xxl
+    rate_limit:
+      requests_per_minute: 30
+    supports_json_mode: false
+
+  # ---- G4F ROUTER (local module — plugged in at last) ----
+  # This uses the g4f library as a free unlimited router
+  # You will provide this module — config placeholder below
+  - name: g4f_router
+    enabled: true  # Active per user setup
+    api_base: http://localhost:1337/v1  # g4f API server local endpoint
+    key_envs: []  # No key needed for g4f
+    models:
+      fast: gpt-4o-mini
+      quality: gpt-4o
+      fallback: gpt-3.5-turbo
+    rate_limit:
+      requests_per_minute: 100
+    supports_json_mode: true
+    module_path: src/llm/g4f_router.py  # your custom module goes here
+
+  # ---- OLLAMA via KAGGLE (last resort — triggered by notebook) ----
+  # You will provide the .ipynb notebook that starts Cloudflare tunnel
+  # Config below — URL will be written to a known env var by the notebook
+  - name: ollama_kaggle
+    enabled: true    # Your notebook already exists — ready to use
+    # URL is dynamically set from Cloudflare tunnel output
+    api_base_env: OLLAMA_CLOUDFLARE_URL  # e.g. https://xyz.trycloudflare.com
+    key_envs: []
+    models:
+      fast: qwen2.5-coder:14b
+      quality: qwen2.5-coder:14b
+      fallback: qwen2.5-coder:14b
+    rate_limit:
+      requests_per_minute: 10
+    supports_json_mode: false
+    # Kaggle account rotation for multiple sessions
+    kaggle_accounts:
+      - username_env: KAGGLE_USERNAME_1
+        key_env: KAGGLE_KEY_1
+      - username_env: KAGGLE_USERNAME_2
+        key_env: KAGGLE_KEY_2
+      - username_env: KAGGLE_USERNAME_3
+        key_env: KAGGLE_KEY_3
+    # Your existing saved Kaggle kernel (owner/slug) — already built, no
+    # local notebook file needs to be pushed for the primary account.
+    existing_kernel_ref: sowndharrajant/ollama-server-cors-disabled
+    notebook_path: notebooks/ollama_cloudflare_server.ipynb
+
+# ---------- TASK → MODEL SIZE MAPPING ----------------------
+# Assigns which model tier to use for each pipeline task
+task_model_assignment:
+  # Use fast/small models for cheap tasks
+  classify_content: fast
+  dedup_check: fast
+  chunk_text: fast
+
+  # Use quality/large models for important tasks
+  extract_entities: quality
+  extract_triples: quality
+  summarize_article: quality
+  cross_verify: quality
+  judge_consensus: quality
+
+  # Use quality for verification (accuracy critical)
+  generate_search_queries: fast
+  score_confidence: quality
